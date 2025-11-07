@@ -1,14 +1,13 @@
 import traceback
 from io import StringIO
 import pandas as pd
-import importlib
 
 import numpy as np
 import pymc as pm
 
-from box_loop_prompts import get_stan_system_prompt, get_stan_user_prompt
-from box_loop_prompts import get_stan_system_prompt_prior, get_stan_user_prompt_prior
-from box_loop_helper import pymc_evaluate
+from .box_loop_prompts import get_stan_system_prompt, get_stan_user_prompt
+from .box_loop_prompts import get_stan_system_prompt_prior, get_stan_user_prompt_prior
+from .box_loop_helper import pymc_evaluate
 import threading
 import signal
 
@@ -81,14 +80,11 @@ class BoxLoop_Experiment():
     return result[0], result[1], result[2]
 
   def get_gen_model(self, gen_code):
-    with open("ppl_gen_model.py", 'w') as file:
-      file.write(gen_code)
-
-    importlib.invalidate_caches()
-    import src.boxing_gym.agents.ppl_gen_model as ppl_gen_model
-    importlib.reload(ppl_gen_model)
-    from src.boxing_gym.agents.ppl_gen_model import gen_model
-    return gen_model
+    module_globals = {"__builtins__": __builtins__}
+    exec(gen_code, module_globals)
+    if "gen_model" not in module_globals:
+        raise ValueError("Generated program does not define gen_model")
+    return module_globals["gen_model"]
 
   def get_prior_samples(self, str_prob_prog):
 
@@ -284,4 +280,3 @@ class BoxLoop_Experiment():
       trace_dict['LLM'] = programs_all[0]['trace']
     
     return programs_all
-

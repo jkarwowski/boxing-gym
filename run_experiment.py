@@ -1,5 +1,4 @@
 import os
-import importlib
 import logging
 import json
 import random
@@ -147,13 +146,11 @@ def iterative_experiment(
     return results, queries, observations, successes, explanations, eigs, proposed_programs_all
 
 def get_gen_model(gen_code):
-    with open("ppl_gen_model.py", 'w') as file:
-        file.write(gen_code)
-    importlib.invalidate_caches()
-    import src.boxing_gym.agents.ppl_gen_model as ppl_gen_model
-    importlib.reload(ppl_gen_model)
-    from src.boxing_gym.agents.ppl_gen_model import gen_model
-    return gen_model
+    module_globals = {"__builtins__": __builtins__}
+    exec(gen_code, module_globals)
+    if "gen_model" not in module_globals:
+        raise ValueError("Generated program does not define gen_model")
+    return module_globals["gen_model"]
 
 def get_ppl_prediction(env, program_dict, question, prior_mode):
 
